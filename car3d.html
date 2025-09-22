@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Ferrari phycar🚘🐎</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            /* Prevent scrollbars */
+            background-color: #a0d7e6;
+            /* Light sky blue background */
+            font-family: 'Press Start 2P', cursive, sans-serif;
+            /* A retro arcade font for style */
+            /* Prevent default touch behaviors like pull-to-refresh or selection */
+            overscroll-behavior: none;
+            touch-action: none;
+            /* For pointer events, might help on some devices */
+        }
+
+        canvas {
+            display: block;
+            /* Remove annoying space below canvas */
+        }
+
+        #loading-screen {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-color: #000;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            /* For progress text */
+            justify-content: center;
+            align-items: center;
+            font-size: 2em;
+            z-index: 100;
+            opacity: 1;
+            transition: opacity 0.5s ease-out;
+            gap: 15px;
+        }
+
+        #loading-screen.hidden {
+            opacity: 0;
+            pointer-events: none;
+            /* Disable interaction after fading */
+        }
+
+        #loading-text {
+            font-size: 1em;
+        }
+
+        #loading-progress {
+            font-size: 0.8em;
+        }
+
+        /* --- UI Elements --- */
+        #ui-container {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: white;
+            /* White text */
+            text-shadow: 1px 1px 3px black;
+            /* Black shadow for readability */
+            z-index: 50;
+            font-size: 1.5em;
+            /* Slightly larger font */
+            pointer-events: none;
+            /* Let clicks pass through */
+        }
+
+        #score {
+            margin-bottom: 5px;
+        }
+
+        #game-over {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #fff;
+            font-size: 4em;
+            font-weight: bold;
+            text-align: center;
+            text-shadow: 2px 2px 8px #000a;
+            display: none;
+            z-index: 101;
+            pointer-events: auto;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+            background: rgba(255,255,255,0.18);
+            border-radius: 32px;
+            box-shadow: 0 8px 32px 0 rgba(31,38,135,0.37);
+            backdrop-filter: blur(16px) saturate(180%);
+            -webkit-backdrop-filter: blur(16px) saturate(180%);
+            border: 1.5px solid rgba(255,255,255,0.25);
+            padding: 32px 32px 24px 32px;
+        }
+
+        #restart-button {
+            background: rgba(255,255,255,0.25);
+            color: #222;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 16px;
+            font-size: 0.4em;
+            cursor: pointer;
+            box-shadow: 0 4px 24px 0 rgba(31,38,135,0.17);
+            transition: background 0.3s, color 0.3s;
+            backdrop-filter: blur(8px) saturate(180%);
+            -webkit-backdrop-filter: blur(8px) saturate(180%);
+            border: 1.5px solid rgba(255,255,255,0.18);
+            font-weight: bold;
+        }
+        #restart-button:hover {
+            background: rgba(255,255,255,0.45);
+            color: #21c60f;
+        }
+
+
+        /* --- Mobile Control Buttons --- */
+        .control-button {
+            position: absolute;
+            bottom: 20px;
+            width: 80px;
+            height: 80px;
+            background: rgba(255,255,255,0.22);
+            border: 1.5px solid rgba(255,255,255,0.25);
+            border-radius: 50%;
+            z-index: 60;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 2.5em;
+            color: #222;
+            cursor: pointer;
+            user-select: none;
+            -webkit-user-select: none;
+            -ms-user-select: none;
+            -moz-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            pointer-events: auto;
+            box-shadow: 0 4px 24px 0 rgba(31,38,135,0.13);
+            backdrop-filter: blur(8px) saturate(180%);
+            -webkit-backdrop-filter: blur(8px) saturate(180%);
+            transition: background 0.3s, color 0.3s;
+        }
+        .control-button:active {
+            background: rgba(255,255,255,0.45);
+            color: #21c60f;
+        }
+
+        #left-button {
+            left: 20px;
+            /* Position left button */
+        }
+
+        #right-button {
+            right: 20px;
+            /* Position right button */
+        }
+
+        /* --- End Mobile Control Buttons --- */
+
+        /* Glassmorphism para el formulario de física */
+        #physics-form {
+            background: rgba(255,255,255,0.22);
+            border-radius: 24px;
+            box-shadow: 0 4px 32px 0 rgba(31,38,135,0.17);
+            backdrop-filter: blur(12px) saturate(180%);
+            -webkit-backdrop-filter: blur(12px) saturate(180%);
+            border: 1.5px solid rgba(255,255,255,0.25);
+            padding: 24px 32px 16px 32px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+        #physics-form input, #physics-form button {
+            background: rgba(255,255,255,0.35);
+            border: 1.5px solid rgba(255,255,255,0.25);
+            border-radius: 12px;
+            padding: 8px 18px;
+            font-size: 1em;
+            color: #222;
+            box-shadow: 0 2px 12px 0 rgba(31,38,135,0.09);
+            outline: none;
+            margin-bottom: 0.5em;
+            transition: background 0.3s, color 0.3s;
+        }
+        #physics-form button {
+            font-weight: bold;
+            cursor: pointer;
+        }
+        #physics-form button:hover {
+            background: rgba(255,255,255,0.55);
+            color: #21c60f;
+        }
+        #physics-form input:focus {
+            background: rgba(255,255,255,0.55);
+        }
+        #physics-feedback {
+            color: #21c60f;
+            text-shadow: 1px 1px 3px #000a;
+        }
+        /* Import Google Font for UI */
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+    </style>
+</head>
+
+<body>
+    <div id="loading-screen">
+        <div id="loading-text">Cargando Juego🎮...</div>
+        <div id="loading-progress">0%</div>
+    </div>
+    <div id="container"></div>
+
+    <div id="ui-container">
+        <div id="score">Puntuación: 0</div>
+    </div>
+    <div id="game-over">
+      Perdiste el Juego🎮
+    <form id="physics-form" style="display:none;">
+            <span id="physics-question" style="font-size:0.4em;color:#fff;text-shadow:1px 1px 3px #000;">¿Cuánta distancia recorre un auto si va a <b>v</b> m/s durante <b>t</b> segundos?</span>
+            <input id="physics-answer" type="number" step="any" placeholder="Distancia (m)" style="font-size:1em;padding:6px 12px;border-radius:6px;border:1px solid #ccc;" required />
+            <button id="submit-physics" type="submit" style="font-size:1em;padding:6px 18px;border-radius:6px;background:#21c60ffc;color:#fff;border:none;">Comprobar</button>
+            <span id="physics-feedback" style="font-size:0.7em;"></span>
+        </form>
+        <button id="restart-button" style="display:none;">Reiniciar</button>
+    </div>
+
+    <div id="left-button" class="control-button">◀</div>
+    <div id="right-button" class="control-button">▶</div>
+    <audio id="bg-music" src="Slipknot-Wait and Bleed (Mario 64 Soundfont).mp3" autoplay loop hidden></audio>
+    <!-- Botón para activar el audio si el navegador lo bloquea -->
+    <button id="enable-audio-btn" style="position:fixed;bottom:24px;right:24px;z-index:200;font-size:1em;padding:100px 18px;display:none;background:rgba(255,255,255,0.35);color:#222;border:none;border-radius:8px;box-shadow:1px 1px 6px #0002;cursor:pointer;opacity:0.85;backdrop-filter:blur(2px);">🔊 Activar sonido</button>
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.164.1/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.164.1/examples/jsm/"
+            }
+        }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+        import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+        import { RGBELoader } from 'three/addons/loaders/RGBELoader.js'; // For HDRI
+
+        let scene, camera, renderer, carModel;
+        let enemyCars = [];
+        let ambientLight, directionalLight;
+        let road, roadLines = [], kerbs = [];
+        let buildings = [], streetLights = [], trafficLights = [];
+        const roadWidth = 10;
+        const roadLength = 200; // Visible length of the road
+        const sceneryRecycleDistance = roadLength / 2; // Distance to recycle scenery elements
+        const buildingSpacing = 15;
+        const lightSpacing = 30;
+        const numBuildings = Math.floor(roadLength * 1.5 / buildingSpacing); // Spawn more buildings to cover recycle distance
+        const numLights = Math.floor(roadLength * 1.5 / lightSpacing);
+
+        const driveSpeed = 0.5; // Scenery scroll speed (player's effective forward speed)
+    const enemyCarSpeed = 0.6; // Velocidad base de autos enemigos
+    let maxEnemyCars = 6; // Máximo inicial de autos enemigos
+    let numEnemyCarsActive = 1; // Autos enemigos activos al inicio
+    let tiempoInicioJuego = Date.now();
+
+        const kerbHeight = 0.2;
+        const kerbWidth = 0.3;
+
+        // --- Game State ---
+        let moveLeft = false;
+        let moveRight = false;
+        const carMoveSpeed = 0.15; // How fast the player car moves left/right
+        let carBaseY = 0; // Will be calculated based on car model bounding box
+        let score = 0;
+        let isGameOver = false;
+        let gameReady = false; // Nuevo flag para controlar el inicio seguro del juego
+        // --- End Game State ---
+
+        // --- Points ---
+        const points = [];
+        const numPoints = 15;
+        const pointValue = 10;
+        let pointGeometry, pointMaterial;
+        const pointRadius = 0.3;
+        // --- End Points ---
+
+        // --- UI Elements References ---
+        const loadingScreen = document.getElementById('loading-screen');
+        const loadingProgress = document.getElementById('loading-progress');
+        const scoreElement = document.getElementById('score');
+        const gameOverElement = document.getElementById('game-over');
+        const restartButton = document.getElementById('restart-button');
+    // --- Física ---
+    const physicsForm = document.getElementById('physics-form');
+    const physicsQuestion = document.getElementById('physics-question');
+    const physicsAnswer = document.getElementById('physics-answer');
+    const submitPhysics = document.getElementById('submit-physics');
+    const physicsFeedback = document.getElementById('physics-feedback');
+
+    // Preguntas de física variadas
+    const physicsQuestions = [
+        {
+            text: (v, t) => `¿Cuánta distancia recorre un auto si va a <b>${v}</b> m/s durante <b>${t}</b> segundos?`,
+            answer: (v, t) => v * t,
+            inputLabel: 'Distancia (m)',
+            min: 10, max: 40, type: 'multiplicacion'
+        },
+        {
+            text: (d, t) => `¿Cuál es la velocidad si recorre <b>${d}</b> m en <b>${t}</b> segundos?`,
+            answer: (d, t) => d / t,
+            inputLabel: 'Velocidad (m/s)',
+            min: 100, max: 300, type: 'division'
+        },
+        {
+            text: (v, d) => `¿Cuánto tiempo tarda en recorrer <b>${d}</b> m a <b>${v}</b> m/s?`,
+            answer: (v, d) => d / v,
+            inputLabel: 'Tiempo (s)',
+            min: 10, max: 40, type: 'division'
+        },
+        {
+            text: (a, t) => `¿Qué velocidad final alcanza un auto si parte del reposo y acelera a <b>${a}</b> m/s² durante <b>${t}</b> s?`,
+            answer: (a, t) => a * t,
+            inputLabel: 'Velocidad final (m/s)',
+            min: 2, max: 6, type: 'aceleracion'
+        },
+        {
+            text: (v, a) => `¿Cuánto tiempo tarda en detenerse un auto que va a <b>${v}</b> m/s si frena con una aceleración de <b>${a}</b> m/s²?`,
+            answer: (v, a) => v / a,
+            inputLabel: 'Tiempo (s)',
+            min: 10, max: 30, type: 'frenado'
+        },
+        {
+            text: (a, t) => `¿Qué distancia recorre un auto desde el reposo con aceleración constante de <b>${a}</b> m/s² durante <b>${t}</b> s?`,
+            answer: (a, t) => 0.5 * a * t * t,
+            inputLabel: 'Distancia (m)',
+            min: 2, max: 6, type: 'MRUA'
+        },
+        {
+            text: (m, a) => `¿Qué fuerza se necesita para acelerar un auto de <b>${m}</b> kg a <b>${a}</b> m/s²?`,
+            answer: (m, a) => m * a,
+            inputLabel: 'Fuerza (N)',
+            min: 500, max: 1500, type: 'fuerza'
+        },
+        {
+            text: (f, d) => `¿Cuánto trabajo realiza una fuerza de <b>${f}</b> N al desplazar un auto <b>${d}</b> m?`,
+            answer: (f, d) => f * d,
+            inputLabel: 'Trabajo (J)',
+            min: 100, max: 500, type: 'trabajo'
+        },
+        {
+            text: (m, v) => `¿Cuál es la energía cinética de un auto de <b>${m}</b> kg a <b>${v}</b> m/s?`,
+            answer: (m, v) => 0.5 * m * v * v,
+            inputLabel: 'Energía cinética (J)',
+            min: 500, max: 1500, type: 'energia'
+        }
+    ];
+    let currentPhysics = null;
+
+    function mostrarPreguntaFisica() {
+        // Selecciona aleatoriamente una pregunta de física
+        const idx = Math.floor(Math.random() * physicsQuestions.length);
+        const q = physicsQuestions[idx];
+        let a = Math.floor(Math.random() * (q.max - q.min + 1)) + q.min;
+        let b = Math.floor(Math.random() * (q.max - q.min + 1)) + q.min;
+        let pregunta = '';
+        let respuesta = 0;
+        if (q.type === 'multiplicacion') {
+            pregunta = q.text(a, b);
+            respuesta = q.answer(a, b);
+            physicsAnswer.placeholder = q.inputLabel;
+        } else if (q.type === 'division') {
+            if (b === 0) b = 1;
+            pregunta = q.text(a * b, b);
+            respuesta = q.answer(a * b, b);
+            physicsAnswer.placeholder = q.inputLabel;
+        } else if (q.type === 'aceleracion') {
+            pregunta = q.text(a, b);
+            respuesta = q.answer(a, b);
+            physicsAnswer.placeholder = q.inputLabel;
+        } else if (q.type === 'frenado') {
+            pregunta = q.text(a * b, b);
+            respuesta = q.answer(a * b, b);
+            physicsAnswer.placeholder = q.inputLabel;
+        } else if (q.type === 'MRUA') {
+            pregunta = q.text(a, b);
+            respuesta = q.answer(a, b);
+            physicsAnswer.placeholder = q.inputLabel;
+        } else if (q.type === 'fuerza') {
+            pregunta = q.text(a, b);
+            respuesta = q.answer(a, b);
+            physicsAnswer.placeholder = q.inputLabel;
+        } else if (q.type === 'trabajo') {
+            pregunta = q.text(a, b);
+            respuesta = q.answer(a, b);
+            physicsAnswer.placeholder = q.inputLabel;
+        } else if (q.type === 'energia') {
+            pregunta = q.text(a, b);
+            respuesta = q.answer(a, b);
+            physicsAnswer.placeholder = q.inputLabel;
+        }
+        physicsQuestion.innerHTML = pregunta;
+        physicsAnswer.value = '';
+        physicsFeedback.textContent = '';
+        physicsForm.style.display = 'flex';
+        physicsForm.dataset.respuesta = respuesta;
+        currentPhysics = { idx, respuesta };
+    }
+
+    submitPhysics.addEventListener('click', function (e) {
+        e.preventDefault();
+        const userAnswer = parseFloat(physicsAnswer.value);
+        const respuesta = parseFloat(physicsForm.dataset.respuesta);
+        if (isNaN(userAnswer)) {
+            physicsFeedback.textContent = 'Ingresa un valor numérico.';
+            return;
+        }
+        // Permite un margen de error del 2%
+        if (Math.abs(userAnswer - respuesta) / (Math.abs(respuesta) || 1) < 0.02) {
+            physicsFeedback.textContent = '¡Correcto!';
+            setTimeout(() => {
+                physicsForm.style.display = 'none';
+                if (restartButton) restartButton.style.display = 'block';
+            }, 1200);
+        } else {
+            physicsFeedback.textContent = 'Incorrecto, intenta de nuevo.';
+            physicsAnswer.classList.add('shake');
+            setTimeout(() => physicsAnswer.classList.remove('shake'), 400);
+        }
+    });
+
+    // Animación de shake para input interactivo
+    const style = document.createElement('style');
+    style.innerHTML = `
+    #physics-form input.shake {
+        animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both;
+    }
+    @keyframes shake {
+        10%, 90% { transform: translateX(-2px); }
+        20%, 80% { transform: translateX(4px); }
+        30%, 50%, 70% { transform: translateX(-8px); }
+        40%, 60% { transform: translateX(8px); }
+    }
+    `;
+    document.head.appendChild(style);
+        // --- Audio ---
+        const bgMusic = document.getElementById('bg-music');
+        const enableAudioBtn = document.getElementById('enable-audio-btn');
+        // --- End UI Refs ---
+
+        // --- Bounding Boxes (for collision detection) ---
+        let playerBox = new THREE.Box3();
+        let enemyBox = new THREE.Box3();
+        let pointBox = new THREE.Box3();
+        // --- End Bounding Boxes ---
+
+        const loadingManager = new THREE.LoadingManager();
+
+        // Loading Manager Callbacks
+        loadingManager.onLoad = () => {
+            console.log("All resources loaded!");
+            loadingScreen.classList.add('hidden');
+            setTimeout(() => {
+                if (loadingScreen) loadingScreen.style.display = 'none';
+                // Solo inicia el juego cuando el modelo y autos están listos y posicionados
+                gameReady = true;
+                if (!isGameOver) animate();
+            }, 600);
+        };
+        loadingManager.onError = (url) => {
+            console.error(`There was an error loading ${url}`);
+            loadingScreen.textContent = `Error loading: ${url}. Check console.`;
+            loadingScreen.classList.remove('hidden');
+            loadingScreen.style.opacity = 1;
+        };
+        loadingManager.onProgress = (url, itemsLoaded, itemsTotal) => {
+            const progress = Math.round((itemsLoaded / itemsTotal) * 100);
+            loadingProgress.textContent = `${progress}%`;
+        };
+
+
+        init(); // Initialize the scene and elements
+        setupControls(); // Set up both keyboard and touch controls
+    setupAudioAutoplay(); // Asegura que el audio se active tras interacción
+        // animate() will be called by loadingManager.onLoad after everything is ready.
+        // --- Función para asegurar reproducción de audio tras interacción ---
+        function setupAudioAutoplay() {
+            // Intenta reproducir el audio inmediatamente
+            if (bgMusic) {
+                const playPromise = bgMusic.play();
+                if (playPromise !== undefined) {
+                    playPromise.catch(() => {
+                        // Si falla, muestra el botón para activar el audio
+                        if (enableAudioBtn) enableAudioBtn.style.display = 'block';
+                    });
+                }
+            }
+            // Al hacer clic en el botón, intenta reproducir el audio
+            if (enableAudioBtn) {
+                enableAudioBtn.addEventListener('click', () => {
+                    bgMusic.play().then(() => {
+                        enableAudioBtn.style.display = 'none';
+                    });
+                });
+            }
+            // También permite que cualquier interacción con la página active el audio
+            window.addEventListener('pointerdown', () => {
+                if (bgMusic.paused) {
+                    bgMusic.play().then(() => {
+                        if (enableAudioBtn) enableAudioBtn.style.display = 'none';
+                    }).catch(() => {
+                        if (enableAudioBtn) enableAudioBtn.style.display = 'block';
+                    });
+                }
+            }, { once: true });
+        }
+
+        function init() {
+            // --- Basic Setup ---
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0xa0d7e6); // Default background before HDRI
+            scene.fog = new THREE.Fog(0xa0d7e6, roadLength * 0.4, roadLength * 0.9); // Fog for depth
+
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            // Initial camera position (will be adjusted after car model loads)
+            camera.position.set(0, 3, -7);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap; // Softer shadows
+            renderer.toneMapping = THREE.ACESFilmicToneMapping; // For PBR realism
+            renderer.toneMappingExposure = 1.2; // Adjust exposure for HDRI
+            document.getElementById('container').appendChild(renderer.domElement);
+
+            // --- Lights ---
+            ambientLight = new THREE.AmbientLight(0xffffff, 0.6); // Softer ambient light
+            scene.add(ambientLight);
+
+            directionalLight = new THREE.DirectionalLight(0xffffff, 1.5); // Main light (sun)
+            directionalLight.position.set(50, 100, 50);
+            directionalLight.castShadow = true;
+            directionalLight.shadow.mapSize.width = 2048;
+            directionalLight.shadow.mapSize.height = 2048;
+            directionalLight.shadow.camera.near = 0.5;
+            directionalLight.shadow.camera.far = 200;
+            directionalLight.shadow.camera.left = -50;
+            directionalLight.shadow.camera.right = 50;
+            directionalLight.shadow.camera.top = 50;
+            directionalLight.shadow.camera.bottom = -50;
+            scene.add(directionalLight);
+            scene.add(directionalLight.target); // Target for directional light
+
+            // --- HDRI Environment Map ---
+            // Using a common HDRI from Three.js examples (adjust path/name if you have your own)
+            const hdrPath = 'https://threejs.org/examples/textures/equirectangular/';
+            const hdrName = 'venice_sunset_1k.hdr'; // Or 'royal_esplanade_1k.hdr', 'memorial_park_1k.hdr'
+
+            new RGBELoader(loadingManager) // Use loadingManager
+                .setPath(hdrPath)
+                .load(hdrName, function (texture) {
+                    texture.mapping = THREE.EquirectangularReflectionMapping;
+                    scene.environment = texture; // Apply to reflective materials
+                    scene.background = texture; // Use as background
+                }, undefined, (error) => {
+                    console.error('Error loading HDRI:', error);
+                    scene.background = new THREE.Color(0xa0d7e6); // Fallback to solid color
+                });
+
+
+            // --- Ground, Road, Lines, Kerbs ---
+            const groundGeo = new THREE.PlaneGeometry(roadWidth * 5, roadLength * 1.5); // Wider ground
+            const groundMat = new THREE.MeshStandardMaterial({ color: 0x55aa55, side: THREE.DoubleSide, roughness: 0.9, metalness: 0.1 });
+            const ground = new THREE.Mesh(groundGeo, groundMat);
+            ground.rotation.x = -Math.PI / 2;
+            ground.position.y = -0.05;
+            ground.receiveShadow = true;
+            scene.add(ground);
+
+            const roadGeo = new THREE.PlaneGeometry(roadWidth, roadLength * 1.5); // Longer road for smooth scrolling
+            const roadMat = new THREE.MeshStandardMaterial({ color: 0x333333, roughness: 0.7, metalness: 0.1 }); // Darker, slightly reflective asphalt
+            road = new THREE.Mesh(roadGeo, roadMat);
+            road.rotation.x = -Math.PI / 2;
+            road.position.y = 0.0;
+            road.receiveShadow = true;
+            scene.add(road);
+
+            const lineLength = 4;
+            const lineGap = 4;
+            const numLines = Math.floor(roadLength * 1.5 / (lineLength + lineGap)); // More lines
+            const lineGeo = new THREE.PlaneGeometry(0.3, lineLength);
+            const lineMat = new THREE.MeshStandardMaterial({ color: 0xffffff, side: THREE.DoubleSide, roughness: 0.2, metalness: 0.0 });
+            for (let i = 0; i < numLines; i++) {
+                const line = new THREE.Mesh(lineGeo, lineMat);
+                line.rotation.x = -Math.PI / 2;
+                line.position.y = 0.005; // Slightly above road to prevent Z-fighting
+                line.position.z = (roadLength * 1.5 / 2) - (lineLength / 2) - i * (lineLength + lineGap);
+                line.receiveShadow = true;
+                roadLines.push(line);
+                scene.add(line);
+            }
+
+            function createKerbTexture() {
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                canvas.width = 64;
+                canvas.height = 16;
+                const stripeWidth = 8;
+                const colors = ['#ff0000', '#ffffff'];
+                for (let i = 0; i < canvas.width / stripeWidth; i++) {
+                    ctx.fillStyle = colors[i % 2];
+                    ctx.fillRect(i * stripeWidth, 0, stripeWidth, canvas.height);
+                }
+                return new THREE.CanvasTexture(canvas);
+            }
+            const kerbTexture = createKerbTexture();
+            kerbTexture.wrapS = THREE.RepeatWrapping;
+            kerbTexture.wrapT = THREE.ClampToEdgeWrapping;
+            kerbTexture.repeat.set(roadLength * 1.5 / 4, 1); // Repeat over longer road
+            const kerbGeo = new THREE.BoxGeometry(kerbWidth, kerbHeight, roadLength * 1.5);
+            const kerbMat = new THREE.MeshStandardMaterial({ map: kerbTexture, roughness: 0.7, metalness: 0.1 });
+
+            const kerbLeft = new THREE.Mesh(kerbGeo, kerbMat);
+            kerbLeft.position.set(-(roadWidth / 2) - (kerbWidth / 2), kerbHeight / 2, 0);
+            kerbLeft.castShadow = true;
+            kerbLeft.receiveShadow = true;
+            scene.add(kerbLeft);
+            kerbs.push(kerbLeft);
+
+            const kerbRight = new THREE.Mesh(kerbGeo, kerbMat);
+            kerbRight.position.set((roadWidth / 2) + (kerbWidth / 2), kerbHeight / 2, 0);
+            kerbRight.castShadow = true;
+            kerbRight.receiveShadow = true;
+            scene.add(kerbRight);
+            kerbs.push(kerbRight);
+
+
+            // --- Buildings, Street Lights, Traffic Lights ---
+            function createBuilding() {
+                const height = Math.random() * 30 + 10;
+                const width = Math.random() * 8 + 4;
+                const depth = Math.random() * 8 + 4;
+                const buildingGeo = new THREE.BoxGeometry(width, height, depth);
+                const buildingMat = new THREE.MeshStandardMaterial({
+                    color: new THREE.Color(Math.random() * 0.6 + 0.2, Math.random() * 0.6 + 0.2, Math.random() * 0.6 + 0.2), // Grayscale-ish colors
+                    roughness: 0.8,
+                    metalness: 0.1
+                });
+                const building = new THREE.Mesh(buildingGeo, buildingMat);
+                building.position.y = height / 2;
+                building.castShadow = true;
+                building.receiveShadow = true;
+                return building;
+            }
+            for (let i = 0; i < numBuildings; i++) {
+                const buildingLeft = createBuilding();
+                const buildingRight = createBuilding();
+                const zPos = (roadLength * 1.5 / 2) - (buildingSpacing / 2) - i * buildingSpacing;
+                const xOffsetLeft = roadWidth / 2 + kerbWidth + 1 + Math.random() * 5 + buildingLeft.geometry.parameters.width / 2;
+                const xOffsetRight = roadWidth / 2 + kerbWidth + 1 + Math.random() * 5 + buildingRight.geometry.parameters.width / 2;
+                buildingLeft.position.set(-xOffsetLeft, buildingLeft.position.y, zPos);
+                buildingRight.position.set(xOffsetRight, buildingRight.position.y, zPos);
+                buildings.push(buildingLeft, buildingRight);
+                scene.add(buildingLeft);
+                scene.add(buildingRight);
+            }
+
+            function createStreetLight() {
+                const group = new THREE.Group();
+                const poleHeight = 6;
+                const poleRadius = 0.1;
+                const poleGeo = new THREE.CylinderGeometry(poleRadius, poleRadius, poleHeight);
+                const poleMat = new THREE.MeshStandardMaterial({ color: 0x888888, metalness: 0.8, roughness: 0.4 });
+                const pole = new THREE.Mesh(poleGeo, poleMat);
+                pole.castShadow = true;
+                pole.position.y = poleHeight / 2;
+                group.add(pole);
+
+                const armLength = 1.5; // Longer arm
+                const armGeo = new THREE.BoxGeometry(armLength, poleRadius * 1.5, poleRadius * 1.5);
+                const arm = new THREE.Mesh(armGeo, poleMat);
+                arm.position.set(0, poleHeight - poleRadius * 2, 0); // Position arm correctly
+                group.add(arm);
+
+                const lightFixtureGeo = new THREE.SphereGeometry(poleRadius * 2, 16, 8);
+                const lightFixtureMat = new THREE.MeshStandardMaterial({ color: 0xffffaa, emissive: 0xffff00, emissiveIntensity: 0.5 });
+                const lightFixture = new THREE.Mesh(lightFixtureGeo, lightFixtureMat);
+                lightFixture.position.set(0, poleHeight - poleRadius * 2, 0); // Position fixture correctly
+                group.add(lightFixture);
+
+                group.userData.armLength = armLength; // Store for positioning later
+                return group;
+            }
+            for (let i = 0; i < numLights; i++) {
+                const lightLeft = createStreetLight();
+                const lightRight = createStreetLight();
+                const zPos = (roadLength * 1.5 / 2) - (lightSpacing / 2) - i * lightSpacing;
+                const xPos = roadWidth / 2 + kerbWidth + 0.8;
+
+                lightLeft.position.set(-xPos, 0, zPos);
+                lightLeft.rotation.y = Math.PI / 2; // Rotate to face road
+                lightLeft.children[1].position.x = -lightLeft.userData.armLength / 2; // Arm extends inwards
+                lightLeft.children[2].position.x = -lightLeft.userData.armLength; // Light at end of arm
+                streetLights.push(lightLeft);
+                scene.add(lightLeft);
+
+                lightRight.position.set(xPos, 0, zPos);
+                lightRight.rotation.y = -Math.PI / 2; // Rotate to face road
+                lightRight.children[1].position.x = -lightRight.userData.armLength / 2; // Arm extends inwards
+                lightRight.children[2].position.x = -lightRight.userData.armLength; // Light at end of arm
+                streetLights.push(lightRight);
+                scene.add(lightRight);
+            }
+
+            function createTrafficLight() {
+                const group = new THREE.Group();
+                const poleHeight = 5;
+                const poleRadius = 0.15;
+                const poleGeo = new THREE.CylinderGeometry(poleRadius, poleRadius, poleHeight);
+                const poleMat = new THREE.MeshStandardMaterial({ color: 0x555555, metalness: 0.7, roughness: 0.5 });
+                const pole = new THREE.Mesh(poleGeo, poleMat);
+                pole.position.y = poleHeight / 2;
+                pole.castShadow = true;
+                group.add(pole);
+
+                const housingWidth = 0.5;
+                const housingHeight = 1.2;
+                const housingDepth = 0.3;
+                const housingGeo = new THREE.BoxGeometry(housingWidth, housingHeight, housingDepth);
+                const housingMat = new THREE.MeshStandardMaterial({ color: 0x333333 });
+                const housing = new THREE.Mesh(housingGeo, housingMat);
+                housing.position.y = poleHeight - housingHeight / 2;
+                housing.castShadow = true;
+                group.add(housing);
+
+                const lightRadius = housingWidth * 0.25;
+                const lightGeo = new THREE.SphereGeometry(lightRadius, 16, 8);
+                const redMat = new THREE.MeshStandardMaterial({ color: 0xff0000, emissive: 0xaa0000, emissiveIntensity: 1 });
+                const yellowMat = new THREE.MeshStandardMaterial({ color: 0xffff00, emissive: 0xaaaa00, emissiveIntensity: 1 });
+                const greenMat = new THREE.MeshStandardMaterial({ color: 0x00ff00, emissive: 0x00aa00, emissiveIntensity: 1 });
+
+                const redLight = new THREE.Mesh(lightGeo, redMat); redLight.position.set(0, housingHeight * 0.3, housingDepth / 2 + 0.01); housing.add(redLight);
+                const yellowLight = new THREE.Mesh(lightGeo, yellowMat); yellowLight.position.set(0, 0, housingDepth / 2 + 0.01); housing.add(yellowLight);
+                const greenLight = new THREE.Mesh(lightGeo, greenMat); greenLight.position.set(0, -housingHeight * 0.3, housingDepth / 2 + 0.01); housing.add(greenLight);
+
+                return group;
+            }
+            // Only one traffic light in view for now, more can be added later as a loop
+            const trafficLightLeft = createTrafficLight();
+            const trafficLightRight = createTrafficLight();
+            const trafficLightZ = roadLength * 0.4;
+            const trafficLightX = roadWidth / 2 + kerbWidth + 0.5;
+            trafficLightLeft.position.set(-trafficLightX, 0, trafficLightZ);
+            trafficLightLeft.rotation.y = Math.PI / 2;
+            trafficLightRight.position.set(trafficLightX, 0, trafficLightZ);
+            trafficLightRight.rotation.y = -Math.PI / 2;
+            trafficLights.push(trafficLightLeft, trafficLightRight);
+            scene.add(trafficLightLeft);
+            scene.add(trafficLightRight);
+
+
+            // --- Points Setup ---
+            pointGeometry = new THREE.SphereGeometry(pointRadius, 16, 16); // More segments for smoother look
+            pointMaterial = new THREE.MeshStandardMaterial({ color: 0xffff00, emissive: 0xaaaa00, emissiveIntensity: 0.8, metalness: 0.9, roughness: 0.1 });
+            for (let i = 0; i < numPoints; i++) {
+                const point = new THREE.Mesh(pointGeometry, pointMaterial);
+                point.castShadow = true;
+                point.receiveShadow = true;
+                resetPointPosition(point, true); // initial positions spread out
+                points.push(point);
+                scene.add(point);
+            }
+
+
+            // --- Car Model Loading ---
+            const loader = new GLTFLoader(loadingManager);
+            const dracoLoader = new DRACOLoader(loadingManager);
+            dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');
+            loader.setDRACOLoader(dracoLoader);
+            // Official Ferrari GLB URL
+            const carUrl = 'https://threejs.org/examples/models/gltf/ferrari.glb';
+
+            loader.load(carUrl, (gltf) => {
+                carModel = gltf.scene;
+                carModel.scale.set(0.8, 0.8, 0.8); // Scale down for scene
+                const box = new THREE.Box3().setFromObject(carModel);
+                carBaseY = -box.min.y + 0.01; // Adjust Y to sit on road
+                carModel.position.set(0, carBaseY, 0);
+                carModel.rotation.y = Math.PI; // Face forward
+
+                carModel.traverse((node) => {
+                    if (node.isMesh) {
+                        node.castShadow = true;
+                        node.receiveShadow = true;
+                    }
+                });
+                scene.add(carModel);
+
+                // --- Enemy Cars Setup (Multiple) ---
+                enemyCars = [];
+                // Inicialmente crea hasta 10 autos enemigos, pero solo algunos estarán activos
+                maxEnemyCars = 10;
+                for (let i = 0; i < maxEnemyCars; i++) {
+                    const enemy = carModel.clone();
+                    enemy.traverse((node) => {
+                        if (node.isMesh) {
+                            const originalMaterial = node.material;
+                            const enemyMaterial = originalMaterial.clone();
+                            // Colores alternos para distinguir y color especial para los rápidos
+                            const colors = [0x0000ff, 0x00ff00, 0xffff00, 0xff00ff, 0xff8800, 0x00eaff, 0xff2222, 0x00ffea, 0xff00aa, 0xffa500];
+                            // Los últimos 3 autos serán más rápidos y de color rojo, cyan y magenta
+                            if (i >= maxEnemyCars - 3) {
+                                enemyMaterial.color.setHex(colors[5 + (i - (maxEnemyCars - 3))]);
+                            } else {
+                                enemyMaterial.color.setHex(colors[i % 5]);
+                            }
+                            enemyMaterial.metalness = 0.9;
+                            enemyMaterial.roughness = 0.2;
+                            node.material = enemyMaterial;
+                            node.castShadow = true;
+                            node.receiveShadow = true;
+                        }
+                    });
+                    // Posición inicial aleatoria en el carril, pero nunca cerca del jugador (z > 20)
+                    const lane = Math.floor(Math.random() * 3) - 1; // -1, 0, 1
+                    const x = lane * (roadWidth / 4);
+                    let z = roadLength * 0.7 + Math.random() * roadLength * 0.5 + i * 10;
+                    if (z < 20) z = 20 + Math.random() * 10 + i * 10; // Garantiza que nunca estén cerca del jugador
+                    enemy.position.set(x, carBaseY, z);
+                    enemy.rotation.y = Math.PI;
+                    scene.add(enemy);
+                    enemy.visible = (i < numEnemyCarsActive); // Solo los primeros activos
+                    enemy.userData.isFast = (i >= maxEnemyCars - 3); // Marca los rápidos
+                    enemyCars.push(enemy);
+                }
+
+                // Set initial Camera position AFTER carModel is loaded and carBaseY is known
+                camera.position.set(0, carBaseY + 3, -7);
+                camera.lookAt(carModel.position.x, carBaseY + 1, carModel.position.z + 5);
+
+            }, undefined, (error) => {
+                // Fallback for car model loading failure
+                console.error('An error happened loading the car model:', error);
+                const fallbackGeo = new THREE.BoxGeometry(2, 1, 4);
+                const fallbackMat = new THREE.MeshStandardMaterial({ color: 0xff0000, roughness: 0.5, metalness: 0.5 });
+                carModel = new THREE.Mesh(fallbackGeo, fallbackMat);
+                carBaseY = 0.5 + 0.01; // Default for fallback box
+                carModel.position.set(0, carBaseY, 0);
+                carModel.castShadow = true;
+                carModel.receiveShadow = true;
+                scene.add(carModel);
+
+                // Fallback enemy cars
+                enemyCars = [];
+                maxEnemyCars = 10;
+                for (let i = 0; i < maxEnemyCars; i++) {
+                    const colorArr = [0x0000ff, 0x00ff00, 0xffff00, 0xff00ff, 0xff8800, 0x00eaff, 0xff2222, 0x00ffea, 0xff00aa, 0xffa500];
+                    let color = (i >= maxEnemyCars - 3) ? colorArr[5 + (i - (maxEnemyCars - 3))] : colorArr[i % 5];
+                    const fallbackEnemy = new THREE.Mesh(fallbackGeo, new THREE.MeshStandardMaterial({ color: color, roughness: 0.5, metalness: 0.5 }));
+                    const lane = Math.floor(Math.random() * 3) - 1;
+                    const x = lane * (roadWidth / 4);
+                    const z = roadLength * 0.7 + Math.random() * roadLength * 0.5 + i * 10;
+                    fallbackEnemy.position.set(x, carBaseY, z);
+                    fallbackEnemy.castShadow = true;
+                    fallbackEnemy.receiveShadow = true;
+                    scene.add(fallbackEnemy);
+                    fallbackEnemy.visible = (i < numEnemyCarsActive);
+                    fallbackEnemy.userData = { isFast: (i >= maxEnemyCars - 3) };
+                    enemyCars.push(fallbackEnemy);
+                }
+
+                camera.position.set(0, carBaseY + 3, -7);
+                camera.lookAt(carModel.position.x, carBaseY + 1, carModel.position.z + 5);
+                loadingScreen.textContent = 'Error loading car model. Displaying fallback.';
+                loadingScreen.classList.remove('hidden');
+                loadingScreen.style.opacity = 1;
+            });
+
+            // --- Restart Button Listener ---
+            restartButton.addEventListener('click', restartGame);
+
+            // --- Resize Listener ---
+            window.addEventListener('resize', onWindowResize, false);
+            // --- Initial Score Display ---
+            updateScoreDisplay();
+        }
+
+        // --- Function to Set Up Controls (Keyboard & Touch) ---
+        function setupControls() {
+            // Keyboard Listeners
+            window.addEventListener('keydown', (event) => {
+                if (isGameOver) return;
+                if (event.key === 'ArrowLeft' || event.key.toLowerCase() === 'a') { moveLeft = true; }
+                else if (event.key === 'ArrowRight' || event.key.toLowerCase() === 'd') { moveRight = true; }
+            });
+            window.addEventListener('keyup', (event) => {
+                if (event.key === 'ArrowLeft' || event.key.toLowerCase() === 'a') { moveLeft = false; }
+                else if (event.key === 'ArrowRight' || event.key.toLowerCase() === 'd') { moveRight = false; }
+            });
+
+            // Touch Listeners for Buttons
+            const leftButton = document.getElementById('left-button');
+            const rightButton = document.getElementById('right-button');
+
+            if (leftButton) {
+                // Using 'pointerdown' and 'pointerup' for broader compatibility (mouse, touch, pen)
+                // and to correctly handle multiple touches/gestures if needed, though 'touchstart'/'touchend' are fine for simple cases.
+                leftButton.addEventListener('pointerdown', (e) => { if (!isGameOver) { e.preventDefault(); moveRight = true; } }, { passive: false });
+                leftButton.addEventListener('pointerup', (e) => { e.preventDefault(); moveRight = false; });
+                leftButton.addEventListener('pointerleave', (e) => { // If finger slides off button while pressed
+                    if (e.pointerType === 'touch') { moveRight = false; }
+                });
+            }
+            if (rightButton) {
+                rightButton.addEventListener('pointerdown', (e) => { if (!isGameOver) { e.preventDefault(); moveLeft = true; } }, { passive: false });
+                rightButton.addEventListener('pointerup', (e) => { e.preventDefault(); moveLeft = false; });
+                rightButton.addEventListener('pointerleave', (e) => { // If finger slides off button while pressed
+                    if (e.pointerType === 'touch') { moveLeft = false; }
+                });
+            }
+        }
+        // --- End Setup Controls ---
+
+        function resetPointPosition(point, initial = false) {
+            const laneWidth = roadWidth / 2 - kerbWidth - pointRadius * 2;
+            point.position.x = (Math.random() * 2 - 1) * laneWidth;
+            point.position.y = pointRadius + 0.01;
+            if (initial) {
+                point.position.z = Math.random() * roadLength * 0.8 - roadLength * 0.4; // Initial spread within visible range
+            } else {
+                point.position.z = roadLength / 2 + Math.random() * roadLength * 0.5; // Spawn well ahead
+            }
+            point.visible = true;
+        }
+
+        function updateScoreDisplay() { scoreElement.textContent = `Score: ${score}`; }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            if (!gameReady) return;
+            if (isGameOver) {
+                renderer.render(scene, camera);
+                // Asegura que el formulario de física se muestre si hay colisión
+                if (physicsForm && physicsForm.style.display !== 'flex') {
+                    physicsForm.style.display = 'flex';
+                }
+                return;
+            }
+            const deltaZ = driveSpeed;
+            // ...existing code...
+            roadLines.forEach(line => {
+                line.position.z -= deltaZ;
+                if (line.position.z < -sceneryRecycleDistance) {
+                    line.position.z += roadLength * 1.5;
+                }
+            });
+            buildings.forEach(building => {
+                building.position.z -= deltaZ;
+                if (building.position.z < -sceneryRecycleDistance - building.geometry.parameters.depth / 2) {
+                    const sideSign = Math.sign(building.position.x);
+                    const xOffset = roadWidth / 2 + kerbWidth + 1 + Math.random() * 5 + building.geometry.parameters.width / 2;
+                    building.position.set(sideSign * xOffset, building.geometry.parameters.height / 2, roadLength * 1.5 / 2 + Math.random() * buildingSpacing * 2);
+                }
+            });
+            streetLights.forEach(light => {
+                light.position.z -= deltaZ;
+                if (light.position.z < -sceneryRecycleDistance) {
+                    const sideSign = Math.sign(light.position.x);
+                    const xPos = roadWidth / 2 + kerbWidth + 0.8;
+                    light.position.set(sideSign * xPos, 0, roadLength * 1.5 / 2 + Math.random() * lightSpacing * 2);
+                }
+            });
+            trafficLights.forEach(light => {
+                light.position.z -= deltaZ;
+                if (light.position.z < -sceneryRecycleDistance) {
+                    const sideSign = Math.sign(light.position.x);
+                    const xPos = roadWidth / 2 + kerbWidth + 0.5;
+                    light.position.set(sideSign * xPos, 0, roadLength * 1.5 / 2 + Math.random() * roadLength * 0.5);
+                }
+            });
+            kerbs.forEach(kerb => {
+                kerb.position.z -= deltaZ;
+                if (kerb.position.z < -sceneryRecycleDistance) {
+                    kerb.position.z += roadLength * 1.5;
+                }
+            });
+            points.forEach(point => {
+                if (!point.visible) return;
+                point.position.z -= deltaZ;
+                point.rotation.y += 0.05;
+                if (point.position.z < -sceneryRecycleDistance) {
+                    resetPointPosition(point);
+                }
+            });
+            // --- Move Enemy Cars (Multiple) ---
+            const tiempoTranscurrido = (Date.now() - tiempoInicioJuego) / 1000;
+            // Antes de 30s: 1 auto cada 20s, después de 30s: 1 auto cada 7s hasta 10
+            let nuevosActivos;
+            if (tiempoTranscurrido < 30) {
+                nuevosActivos = Math.min(maxEnemyCars, 1 + Math.floor(tiempoTranscurrido / 20));
+            } else {
+                nuevosActivos = Math.min(maxEnemyCars, 3 + Math.floor((tiempoTranscurrido - 30) / 7));
+            }
+            if (nuevosActivos > numEnemyCarsActive) {
+                numEnemyCarsActive = nuevosActivos;
+                for (let i = 0; i < numEnemyCarsActive; i++) {
+                    if (enemyCars[i]) enemyCars[i].visible = true;
+                }
+            }
+            for (let i = 0; i < numEnemyCarsActive; i++) {
+                const enemyCar = enemyCars[i];
+                if (!enemyCar) continue;
+                // Los últimos 3 autos son más rápidos
+                let speed = enemyCarSpeed + driveSpeed;
+                if (enemyCar.userData && enemyCar.userData.isFast) {
+                    speed += 0.7; // Aumenta la velocidad de los rápidos
+                }
+                enemyCar.position.z -= speed;
+                if (enemyCar.position.z < -sceneryRecycleDistance) {
+                    const lane = Math.floor(Math.random() * 3) - 1;
+                    const x = lane * (roadWidth / 4);
+                    enemyCar.position.set(x, carBaseY, roadLength * 0.7 + Math.random() * roadLength * 0.5);
+                }
+            }
+            if (carModel && carBaseY > 0) {
+                let maxBounds = roadWidth / 2 - kerbWidth - 0.1;
+                let carHalfWidth = 1;
+                try {
+                    const box = new THREE.Box3().setFromObject(carModel);
+                    carHalfWidth = (box.max.x - box.min.x) / 2;
+                    maxBounds = (roadWidth / 2) - kerbWidth - carHalfWidth - 0.1;
+                } catch (e) {}
+                if (moveLeft && carModel.position.x > -maxBounds) { carModel.position.x -= carMoveSpeed; }
+                if (moveRight && carModel.position.x < maxBounds) { carModel.position.x += carMoveSpeed; }
+                carModel.position.x = Math.max(-maxBounds, Math.min(maxBounds, carModel.position.x));
+                playerBox.setFromObject(carModel);
+            }
+            if (carModel) {
+                const targetCameraX = carModel.position.x * 0.5;
+                camera.position.x += (targetCameraX - camera.position.x) * 0.1;
+                camera.lookAt(carModel.position.x, carBaseY + 1, carModel.position.z + 5);
+            }
+            if (carModel) {
+                points.forEach(point => {
+                    if (!point.visible) return;
+                    pointBox.setFromObject(point);
+                    if (playerBox.intersectsBox(pointBox)) {
+                        score += pointValue;
+                        updateScoreDisplay();
+                        point.visible = false;
+                    }
+                });
+                let colisiono = false;
+                for (let i = 0; i < numEnemyCarsActive; i++) {
+                    const enemyCar = enemyCars[i];
+                    if (!enemyCar || !enemyCar.parent) continue;
+                    enemyBox.setFromObject(enemyCar);
+                    const expandedPlayerBox = playerBox.clone().expandByScalar(0.5);
+                    if (expandedPlayerBox.intersectsBox(enemyBox)) {
+                        colisiono = true;
+                        break;
+                    }
+                }
+                if (colisiono) {
+                    console.log("Collision with enemy!");
+                    isGameOver = true;
+                    gameOverElement.style.display = 'flex';
+                    mostrarPreguntaFisica();
+                }
+            }
+            renderer.render(scene, camera);
+        }
+
+        function restartGame() {
+            // Reset game state
+            isGameOver = false;
+            score = 0;
+            updateScoreDisplay();
+            gameOverElement.style.display = 'none';
+            if (physicsForm) physicsForm.style.display = 'none';
+            if (physicsFeedback) physicsFeedback.textContent = '';
+            if (restartButton) restartButton.style.display = 'none';
+            tiempoInicioJuego = Date.now();
+
+            // Reset player car position
+            if (carModel) {
+                carModel.position.set(0, carBaseY, 0);
+            }
+
+            // Reset enemy cars position
+            if (enemyCars && enemyCars.length) {
+                numEnemyCarsActive = 1;
+                for (let i = 0; i < enemyCars.length; i++) {
+                    const lane = Math.floor(Math.random() * 3) - 1;
+                    const x = lane * (roadWidth / 4);
+                    let z = roadLength * 0.7 + Math.random() * roadLength * 0.5 + i * 10;
+                    if (z < 20) z = 20 + Math.random() * 10 + i * 10;
+                    enemyCars[i].position.set(x, carBaseY, z);
+                    enemyCars[i].visible = (i < numEnemyCarsActive);
+                }
+            }
+
+            // Reset points
+            points.forEach(point => resetPointPosition(point, true));
+
+            // Reset scenery positions (optional, they will naturally loop back)
+            // Re-initializing positions for a "fresh" start visual.
+            roadLines.forEach((line, i) => { line.position.z = (roadLength * 1.5 / 2) - (line.geometry.parameters.height / 2) - i * (line.geometry.parameters.height + 4); });
+            buildings.forEach((building, i) => {
+                const zPos = (roadLength * 1.5 / 2) - (buildingSpacing / 2) - (i % (numBuildings / 2)) * buildingSpacing; // Recalculate based on original distribution
+                const sideSign = (i % 2 === 0) ? -1 : 1;
+                const xOffset = roadWidth / 2 + kerbWidth + 1 + Math.random() * 5 + building.geometry.parameters.width / 2;
+                building.position.set(sideSign * xOffset, building.geometry.parameters.height / 2, zPos);
+            });
+            streetLights.forEach((light, i) => {
+                const zPos = (roadLength * 1.5 / 2) - (lightSpacing / 2) - (i % (numLights / 2)) * lightSpacing;
+                const sideSign = (i % 2 === 0) ? -1 : 1;
+                const xPos = roadWidth / 2 + kerbWidth + 0.8;
+                light.position.set(sideSign * xPos, 0, zPos);
+            });
+            trafficLights.forEach((light, i) => {
+                const zPos = roadLength * 0.4; 
+                const sideSign = (i % 2 === 0) ? -1 : 1;
+                const xPos = roadWidth / 2 + kerbWidth + 0.5;
+                light.position.set(sideSign * xPos, 0, zPos);
+            });
+
+
+ 
+        }
+
+    </script>
+</body>
+
+</html>
